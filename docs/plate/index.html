@@ -215,15 +215,19 @@ function mk(id,name,serving,cat,src,arr,note){
 }
 var DAILY='Your daily items';
 var LIB=[
- mk('lemon','Hot lemon water','1 cup',DAILY,'est',[5,0.1,1.5,0,0.2,0,7,0.1,40,3,0,0,0,10,0,3,0],'Assumes the juice of a lemon wedge or two. Counts for almost nothing.'),
+ mk('lemon','Danny’s Hot Lemon Water','1 cup',DAILY,'recipe',[10,0.1,2.6,0,0.1,0,1,0.1,24,1,0,0,0,9,0,5,0],'Calculated from your recipe: hot water, the juice of 1/2 lemon (about 1.5 tbsp), 1 serving of Beekeeper’s propolis and 1 tbsp of Yoder’s Good Health Recipe. The propolis has no nutrition panel and is counted as zero. Yoder’s adds about 5 kcal. Use Edit nutrition to adjust.'),
  mk('propolis','Beekeeper’s propolis','1 serving',DAILY,'label',[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],'No nutrition panel found. Counted as zero.'),
  mk('yoders','Yoder’s Good Health Recipe','1 tbsp',DAILY,'label',[5,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],'A food listing gives 5 kcal per tablespoon. No full label found, so vitamins and minerals show as unlisted.'),
  mk('ag1','AG1 nutritional support','1 scoop (13 g)',DAILY,'label',[40,2,6,1,2,40,118,2.5,280,26,15,0,400,420,555,680,0],'Mixed from the AG1 Next Gen label (iron, folate, B12) and earlier label figures (vitamin C, zinc, calcium, magnesium, vitamin A). No vitamin D. Check your pouch and use Edit nutrition to match it.'),
  mk('egg','Egg, large','1 egg',DAILY,'usda',[72,6.3,0.4,4.8,0,71,28,0.9,69,6,0.6,1.1,0.45,0,80,24,0],''),
- mk('toast','Homemade wheat toast','1 slice (about 40 g)',DAILY,'recipe',[100,4,18,1.5,2.5,150,25,1.2,90,28,0.7,0,0,0,0,25,0],'Typical whole wheat bread. Use Edit nutrition to match your recipe.'),
+ mk('toast','Katy’s Whole Wheat Bread','1 slice (about 75 g)',DAILY,'recipe',[217,6.1,35.2,7.1,4.8,104,14,1.5,146,50,1.2,0.1,0,0,7,18,0],'Calculated from your recipe: hard red wheat, spelt, olive oil, honey, egg, water and salt. Assumes the wheat is measured as whole berries before milling and the loaf is cut into 12 slices. If your slices come out bigger or smaller, use Edit nutrition to adjust.'),
  mk('celsius','Celsius energy drink','1 can (12 fl oz)',DAILY,'label',[10,0,0,0,0,5,50,0,128,0,0,0,6,60,0,0,200],'Label values. Contains 200 mg caffeine, about half the usual daily ceiling.'),
- mk('yogurt','Homemade Greek yogurt','1/2 cup (about 120 g)',DAILY,'recipe',[116,10.8,4.8,6,0,42,120,0,170,13,0.6,0,0.9,0,35,6,0],'Based on whole milk Greek yogurt. Strain longer and protein goes up.'),
- mk('granola','Homemade granola','1/2 cup (about 60 g)',DAILY,'recipe',[270,7,34,12,4,20,40,2,220,70,1.5,0,0,0,0,15,0],'A typical oat, nut and honey granola. Use Edit nutrition to match your recipe.'),
+ mk('yogurt','Katy’s Greek Yogurt','1/2 cup (about 125 g)',DAILY,'recipe',[151,4.9,6,12.3,0.8,50,130,0,162,11,0.4,0,0.4,1,49,4,0],'Calculated from your recipe: 1 quart Organic Valley half and half, one 5.3 oz Fage Total 0% starter, 1 tbsp inulin and 1 L. reuteri probiotic capsule (counted as zero). Assumes the batch makes about 4.5 cups, unstrained, or 9 servings of 1/2 cup. Long fermenting uses up some of the lactose, so real carbs and calories are likely a bit lower. Straining raises protein per serving. Use Edit nutrition to adjust.'),
+ mk('granola','Katy’s Granola','1/2 cup (about 63 g)',DAILY,'recipe',[315,7.7,34.5,18,5,120,55,2,233,90,1.8,0,0,0,0,21,0],'Calculated from your recipe: olive oil, honey, oats, almonds, pecans, hemp, chia, sunflower seeds and pistachios. Assumes the batch makes about 5 cups, or 10 servings of 1/2 cup. If yours makes more or fewer, use Edit nutrition to adjust.'),
+ mk('casserole','Baked Veggie Protein Egg Casserole','1 cup',DAILY,'recipe',[178,18,8,8,1.2,390,84,1.6,316,24,1.2,1.4,0.9,30,271,62,0],'Calculated from your recipe: 5 eggs, 3 Jones organic chicken sausage links, 1 cup fat free cottage cheese, mushrooms, spinach, red and yellow peppers and sweet potato. Assumes the dish makes about 4 cups, or 4 servings of 1 cup. Cottage cheese values are typical for fat free, so sodium may differ by brand. Use Edit nutrition to adjust.'),
+ mk('chili','Katy’s Chili','1 cup',DAILY,'recipe',[275,21.7,29.2,8.3,8.2,673,64,3.8,787,53,3.3,0,1.5,17,11,68,0],'Calculated from your recipe: 1 lb ground venison, 1 lb ground beef (assumed 85/15, counted raw), four 15 oz cans of beans (pinto, light red kidney, dark red kidney, chili beans, counted with their liquid), two 15 oz cans of tomato sauce, onion, bell pepper and a Carroll Shelby’s Texas chili kit. Assumes the pot makes about 14 cups. Sodium is high mostly because of the canned beans and sauce. Use Edit nutrition to adjust.'),
+ mk('prunes','Prunes (dried plums)','1 prune (about 9.5 g)','Fruit','usda',[23,0.2,6.1,0,0.7,0,4,0.1,70,4,0,0,0,0,4,0,0],'Typical USDA values for pitted dried plums. Brands vary a little.'),
+ mk('centrum','Centrum Silver Men 50+ multivitamin','1 tablet',DAILY,'label',[0,0,0,0,0,0,210,0,80,75,15,25,100,120,0,0,0],'Amounts worked from the percent daily values and the label figures for Centrum Silver Men 50+. Vitamin A and folate could not be confirmed online, so they show as zero here. Check your bottle and use Edit nutrition to fill them in. Take with food.'),
  mk('milk','Whole milk','1/2 cup',DAILY,'usda',[75,3.9,5.9,4,0,53,138,0,161,12,0.5,1.6,0.55,0,56,6,0],'Vitamin D-fortified.'),
  mk('fairlife','fairlife Nutrition Plan shake','1 bottle (11.5 fl oz)',DAILY,'label',[150,30,3,2.5,0,200,730,1.9,450,40,6,5,1.5,0,200,0,0],'Vanilla label; chocolate is within a few calories. Potassium and iron come from a retailer listing.'),
  mk('tuna','StarKist Tuna Creations Hot Buffalo','1 pouch (74 g)',DAILY,'label',[70,15,1,1,0.5,620,0,0,170,0,0,0,0,0,0,0,0],'Label values. High in sodium (620 mg). Contains about 130 mg omega-3 (EPA and DHA).'),
@@ -248,7 +252,6 @@ var LIB=[
  mk('blueberries','Blueberries','1 cup (148 g)','Fruit','usda',[84,1.1,21.4,0.5,3.6,1,9,0.4,114,9,0.2,0,0,14,3,9,0]),
  mk('banana','Banana','1 medium (118 g)','Fruit','usda',[105,1.3,27,0.4,3.1,1,6,0.3,422,32,0.2,0,0,10,4,24,0]),
  mk('orange','Orange','1 medium (131 g)','Fruit','usda',[62,1.2,15.4,0.2,3.1,0,52,0.1,237,13,0.1,0,0,70,14,39,0]),
- mk('prune','Prune (dried plum)','1 prune (about 9.5 g)','Fruit','usda',[23,0.2,6.1,0,0.7,0,4,0.1,70,4,0,0,0,0.1,4,0.4,0],'Typical pitted dried plum, scaled from USDA values per 100 g. Brands vary a little.'),
 
  mk('kefir','Kefir, plain whole milk','1 cup (243 g)','Gut health','usda',[150,8,11,8,0,100,300,0,370,30,1,1,1,0,70,12,0],'Live cultures. Brands vary, so check the label.'),
  mk('sauerkraut','Sauerkraut, raw or refrigerated','1/2 cup (70 g)','Gut health','usda',[14,0.7,3.2,0,2,470,20,0.9,100,9,0.1,0,0,12,0,19,0],'Only the refrigerated, unpasteurized kind has live cultures. Very high in sodium.'),
@@ -278,7 +281,7 @@ var SLOTS=[
  {id:'snack',t:'4:00 PM',n:'Late afternoon',h:16},
  {id:'dinner',t:'5:00 PM',n:'Last meal',h:17,extra:'Window closes at 6:00'}
 ];
-var STAPLES=[['lemon',1,'am'],['propolis',1,'am'],['yoders',1,'am'],['ag1',1,'am'],['egg',2,'noon'],['toast',1,'noon'],['celsius',1,'am'],['yogurt',1,'aft'],['granola',1,'aft'],['milk',1,'aft'],['fairlife',1,'snack'],['tuna',1,'snack'],['prune',2,'snack'],['kiwi',1,'snack']];
+var STAPLES=[['lemon',1,'am'],['ag1',1,'am'],['centrum',1,'am'],['casserole',2,'noon'],['celsius',1,'am'],['yogurt',1,'aft'],['granola',1,'aft'],['milk',1,'aft'],['fairlife',1,'snack'],['tuna',2,'snack'],['toast',1,'dinner'],['chili',1,'dinner'],['prunes',2,'dinner']];
 var PRESETS=[
  {n:'Chicken plate',i:[['chicken4',1.5],['broccoli',1],['sweetpotato',1],['oliveoil',1],['cottage',1]]},
  {n:'Salmon plate',i:[['salmon4',1.75],['spinach',2],['lentils',1],['avocado',0.5],['cottage',1]]},
@@ -336,11 +339,63 @@ function targetOf(k){
   var u=nut(k);return u&&u.t||0;
 }
 function slotName(id){for(var i=0;i<SLOTS.length;i++)if(SLOTS[i].id===id)return SLOTS[i];return SLOTS[0];}
+function migrate(k,d){
+  if(!d||!d.items||k<todayKey())return;
+  d.m=d.m||[];
+  var ch=false;
+  if(d.m.indexOf('casserole')<0){ch=true;d.m.push('casserole');}
+  if(ch&&!d.items.some(function(i){return i.f==='casserole';})){
+    var at=-1;d.items.forEach(function(i,x){if(i.slot==='noon')at=x;});
+    d.items.splice(at+1,0,{id:newId(),f:'casserole',s:1,slot:'noon',done:false});
+  }
+  if(d.m.indexOf('toast5')<0){
+    ch=true;d.m.push('toast5');
+    if(!d.items.some(function(i){return i.f==='toast'&&i.slot==='dinner';}))d.items.push({id:newId(),f:'toast',s:1,slot:'dinner',done:false});
+  }
+  if(d.m.indexOf('chili5')<0){
+    ch=true;d.m.push('chili5');
+    if(!d.items.some(function(i){return i.f==='chili'&&i.slot==='dinner';}))d.items.push({id:newId(),f:'chili',s:1,slot:'dinner',done:false});
+  }
+  if(d.m.indexOf('lemon1')<0){
+    ch=true;d.m.push('lemon1');
+    d.items=d.items.filter(function(i){return !(i.slot==='am'&&(i.f==='propolis'||i.f==='yoders'));});
+  }
+  if(d.m.indexOf('ag1am')<0){
+    ch=true;d.m.push('ag1am');
+    d.items.forEach(function(i){if(i.f==='ag1')i.slot='am';});
+  }
+  if(d.m.indexOf('celsam')<0){
+    ch=true;d.m.push('celsam');
+    d.items.forEach(function(i){if(i.f==='celsius')i.slot='am';});
+  }
+  if(d.m.indexOf('toastnoon')<0){
+    ch=true;d.m.push('toastnoon');
+    d.items=d.items.filter(function(i){return !(i.f==='toast'&&i.slot==='noon');});
+  }
+  if(d.m.indexOf('prunes5')<0){
+    ch=true;d.m.push('prunes5');
+    if(!d.items.some(function(i){return i.f==='prunes'&&i.slot==='dinner';}))d.items.push({id:newId(),f:'prunes',s:2,slot:'dinner',done:false});
+  }
+  if(d.m.indexOf('tuna2')<0){
+    ch=true;d.m.push('tuna2');
+    d.items.forEach(function(i){if(i.f==='tuna')i.s=2;});
+  }
+  if(d.m.indexOf('eggcas2')<0){
+    ch=true;d.m.push('eggcas2');
+    d.items=d.items.filter(function(i){return !(i.f==='egg'&&i.slot==='noon');});
+    d.items.forEach(function(i){if(i.f==='casserole')i.s=2;});
+  }
+  if(d.m.indexOf('centrum')<0){
+    ch=true;d.m.push('centrum');
+    if(!d.items.some(function(i){return i.f==='centrum';}))d.items.push({id:newId(),f:'centrum',s:1,slot:'am',done:false});
+  }
+  if(ch)persist('day-'+k,d);
+}
 function loadDay(k){
   if(S.days[k])return S.days[k];
   var v=lsGet('day-'+k);
-  if(v){S.days[k]=v;return v;}
-  S.days[k]={items:STAPLES.map(function(s,i){return {id:'s'+i,f:s[0],s:s[1],slot:s[2],done:false};}),u:0,saved:false};
+  if(v){migrate(k,v);S.days[k]=v;return v;}
+  S.days[k]={items:STAPLES.map(function(s,i){return {id:'s'+i,f:s[0],s:s[1],slot:s[2],done:false};}),m:['casserole','toast5','chili5','lemon1','ag1am','celsam','toastnoon','prunes5','tuna2','eggcas2','centrum'],u:0,saved:false};
   return S.days[k];
 }
 function day(){return loadDay(S.date);}
@@ -408,7 +463,7 @@ function viewToday(){
        '<button class="meta" data-act="open" data-id="'+it.id+'"><div class="nm">'+esc(f.name)+(it.s!==1?' <em>× '+it.s+'</em>':'')+'</div><div class="dt">'+esc(f.serving)+' · '+fmt(f.n.kcal*it.s)+' kcal · <b>'+fmt(f.n.p*it.s)+' g protein</b></div></button>'+CHEV+'</div>';
     });
     h+='<div class="addrow">';
-    if(s.id==='dinner'&&!its.length){
+    if(s.id==='dinner'&&its.every(function(i){return i.f==='toast'||i.f==='chili'||i.f==='prunes';})){
       PRESETS.forEach(function(p,i){
         var t=tally(p.i.map(function(x){return {f:x[0],s:x[1]};}),false);
         h+='<button class="preset" data-act="preset" data-i="'+i+'"><b>'+p.n+'</b><span>'+fmt(t.p)+' g protein · '+fmt(t.kcal)+' kcal</span></button>';
@@ -668,7 +723,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&S.sheet){cl
 function syncDay(k){
   if(!DB)return;
   dbGet('day-'+k).then(function(d){
-    if(d&&(d.u||0)>((S.days[k]||{}).u||0)){S.days[k]=d;lsSet('day-'+k,d);if(!S.sheet)render();}
+    if(d&&(d.u||0)>((S.days[k]||{}).u||0)){migrate(k,d);S.days[k]=d;lsSet('day-'+k,d);if(!S.sheet)render();}
   }).catch(function(){});
 }
 function initStore(){
@@ -685,7 +740,7 @@ function sync(){
       if(sd&&(sd.u||0)>=(S.settings.u||0)){S.settings=Object.assign({},DEF,sd);lsSet('settings',S.settings);}
     }).catch(function(){}).then(function(){
       var keys=lastDays(7),jobs=keys.map(function(k){return dbGet('day-'+k).then(function(d){
-        if(d&&(d.u||0)>((S.days[k]||lsGet('day-'+k)||{}).u||0)){S.days[k]=d;lsSet('day-'+k,d);}
+        if(d&&(d.u||0)>((S.days[k]||lsGet('day-'+k)||{}).u||0)){migrate(k,d);S.days[k]=d;lsSet('day-'+k,d);}
       }).catch(function(){});});
       return Promise.all(jobs);
     }).then(function(){if(!S.sheet)render();});
