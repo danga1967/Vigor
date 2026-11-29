@@ -231,6 +231,8 @@ var LIB=[
  mk('milk','Whole milk','1/2 cup',DAILY,'usda',[75,3.9,5.9,4,0,53,138,0,161,12,0.5,1.6,0.55,0,56,6,0],'Vitamin D-fortified.'),
  mk('fairlife','fairlife Nutrition Plan shake','1 bottle (11.5 fl oz)',DAILY,'label',[150,30,3,2.5,0,200,730,1.9,450,40,6,5,1.5,0,200,0,0],'Vanilla label; chocolate is within a few calories. Potassium and iron come from a retailer listing.'),
  mk('tuna','StarKist Tuna Creations Hot Buffalo','1 pouch (74 g)',DAILY,'label',[70,15,1,1,0.5,620,0,0,170,0,0,0,0,0,0,0,0],'Label values. High in sodium (620 mg). Contains about 130 mg omega-3 (EPA and DHA).'),
+ mk('jerky','Old Trapper Peppered Beef Jerky','1 oz (28 g)',DAILY,'label',[70,11,6,0,0,590,0,0,0,0,0,0,0,0,0,0,0],'Label values from retailer listings: 70 kcal, 11 g protein, 6 g carbs (5 g sugar), 0 g fat. High in sodium (590 mg). Vitamins and minerals are not counted. Check your bag and use Edit nutrition to match it.'),
+ mk('peanuts','Planters Dry Roasted Peanuts','1 oz (28 g)',DAILY,'label',[170,7,5,14,2,150,15,0.6,187,50,0.9,0,0,0,0,41,0],'Calories, protein, carbs, fat and sodium from the Planters label (some listings show 160 kcal). Fiber, vitamins and minerals are typical USDA values for dry roasted peanuts. Lightly salted or unsalted jars have less sodium.'),
 
  mk('chicken4','Chicken breast, cooked','4 oz (113 g)','Protein','usda',[186,35,0,4.1,0,84,17,1.1,289,33,1.1,0.1,0.4,0,6,5,0]),
  mk('salmon4','Salmon, baked','4 oz (113 g)','Protein','usda',[233,25,0,14,0,66,15,0.3,430,30,0.6,8,3.6,0,17,29,0],'Vitamin D varies a lot between farmed and wild fish.'),
@@ -281,7 +283,7 @@ var SLOTS=[
  {id:'snack',t:'4:00 PM',n:'Late afternoon',h:16},
  {id:'dinner',t:'5:00 PM',n:'Last meal',h:17,extra:'Window closes at 6:00'}
 ];
-var STAPLES=[['lemon',1,'am'],['ag1',1,'am'],['centrum',1,'am'],['casserole',2,'noon'],['celsius',1,'am'],['yogurt',1,'aft'],['granola',1,'aft'],['milk',1,'aft'],['fairlife',1,'snack'],['tuna',2,'snack'],['toast',1,'dinner'],['chili',1,'dinner'],['prunes',2,'dinner']];
+var STAPLES=[['lemon',1,'am'],['ag1',1,'am'],['centrum',1,'am'],['casserole',2,'noon'],['celsius',1,'am'],['yogurt',1,'aft'],['granola',1,'aft'],['milk',1,'aft'],['fairlife',1,'snack'],['tuna',2,'snack'],['toast',1,'dinner'],['chili',1,'dinner'],['prunes',2,'dinner'],['jerky',1,'dinner'],['peanuts',1,'dinner']];
 var PRESETS=[
  {n:'Chicken plate',i:[['chicken4',1.5],['broccoli',1],['sweetpotato',1],['oliveoil',1],['cottage',1]]},
  {n:'Salmon plate',i:[['salmon4',1.75],['spinach',2],['lentils',1],['avocado',0.5],['cottage',1]]},
@@ -389,13 +391,21 @@ function migrate(k,d){
     ch=true;d.m.push('centrum');
     if(!d.items.some(function(i){return i.f==='centrum';}))d.items.push({id:newId(),f:'centrum',s:1,slot:'am',done:false});
   }
+  if(d.m.indexOf('jerky5')<0){
+    ch=true;d.m.push('jerky5');
+    if(!d.items.some(function(i){return i.f==='jerky';}))d.items.push({id:newId(),f:'jerky',s:1,slot:'dinner',done:false});
+  }
+  if(d.m.indexOf('peanuts5')<0){
+    ch=true;d.m.push('peanuts5');
+    if(!d.items.some(function(i){return i.f==='peanuts';}))d.items.push({id:newId(),f:'peanuts',s:1,slot:'dinner',done:false});
+  }
   if(ch)persist('day-'+k,d);
 }
 function loadDay(k){
   if(S.days[k])return S.days[k];
   var v=lsGet('day-'+k);
   if(v){migrate(k,v);S.days[k]=v;return v;}
-  S.days[k]={items:STAPLES.map(function(s,i){return {id:'s'+i,f:s[0],s:s[1],slot:s[2],done:false};}),m:['casserole','toast5','chili5','lemon1','ag1am','celsam','toastnoon','prunes5','tuna2','eggcas2','centrum'],u:0,saved:false};
+  S.days[k]={items:STAPLES.map(function(s,i){return {id:'s'+i,f:s[0],s:s[1],slot:s[2],done:false};}),m:['casserole','toast5','chili5','lemon1','ag1am','celsam','toastnoon','prunes5','tuna2','eggcas2','centrum','jerky5','peanuts5'],u:0,saved:false};
   return S.days[k];
 }
 function day(){return loadDay(S.date);}

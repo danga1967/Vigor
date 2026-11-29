@@ -19,6 +19,7 @@ Phone-first meal checklist and nutrition tracker for Dan. Single file: `index.ht
 2:30 PM: 1/2 cup homemade Greek yogurt, 1/2 cup homemade granola, 1/2 cup whole milk.
 4:00 PM: fairlife Nutrition Plan shake (30 g protein), StarKist Tuna Creations Hot Buffalo, 2 prunes, kiwi.
 5:00 PM: dinner, empty by default (chicken/salmon/steak preset buttons).
+Note: this list is out of date; `STAPLES` in `docs/plate/index.html` is the source of truth. As of 2026-11-29 the 5:00 PM slot also has 1 oz Old Trapper Peppered Beef Jerky and 1 oz Planters Dry Roasted Peanuts (added to existing days by the `jerky5`/`peanuts5` migrations).
 
 ## Data notes
 - Food data lives in `LIB` (via `mk(id,name,serving,cat,src,[17 numbers],note)`). Number order: kcal,p,c,f,fib,na,ca,fe,k,mg,zn,d,b12,vc,va,fol,caf.
