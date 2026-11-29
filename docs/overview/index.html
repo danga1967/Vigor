@@ -62,6 +62,7 @@ tr.avg td{font-weight:700}
 .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .apps a{display:block;text-align:center;padding:12px 6px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
 label.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
+select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
 input[type=number]{width:96px;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 </style>
@@ -81,10 +82,11 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <details>
       <summary>How the numbers work</summary>
       <p class="note"><b>Eaten</b> is what you've checked off in Daily Plate. Items not checked off don't count yet.</p>
-      <p class="note"><b>Burned</b> is an estimate of the extra calories your workouts used: runs from Stride (about 0.7 kcal per pound of body weight per mile) and finished Vigor sessions (moderate strength and mobility work, by minutes).</p>
-      <p class="note"><b>Net</b> is eaten minus burned. Your Daily Plate calorie target already assumes some light activity, so treat the net number as a guide, not an exact count.</p>
+      <p class="note"><b>Burned</b> is your everyday burn plus your workouts. Everyday burn is what your body uses on a normal day without exercise, estimated from your weight, height (from Daily Plate) and age 59, times the activity level below. Workouts are runs from Stride (about 0.7 kcal per pound of body weight per mile) and finished Vigor sessions (moderate strength and mobility work, by minutes).</p>
+      <p class="note"><b>Deficit</b> is burned minus eaten. About 3,500 calories of deficit is roughly 1 lb of fat. All burn figures are estimates, so compare against your real weigh-ins and adjust the activity level if the pace doesn't match.</p>
       <p class="note">This page only reads the other apps' data on this phone. It never changes it.</p>
       <label class="row">Body weight for estimates (lb) <input type="number" id="wt" inputmode="decimal" min="80" max="500" step="1"></label>
+      <label class="row">Everyday activity, not counting workouts <select id="act"><option value="1.2">Mostly sitting</option><option value="1.375">On my feet some</option><option value="1.55">On my feet most of the day</option></select></label>
       <label class="row">Vigor session length (min) <input type="number" id="vm" inputmode="numeric" min="5" max="120" step="5"></label>
     </details>
   </div>
@@ -114,7 +116,10 @@ function load(){
   var vmin=(vigor&&vigor.settings&&vigor.settings.duration)||60;
   var autoVmin=vmin;
   if(PREF.vm){vmin=PREF.vm;}
-  return {sum:sum||{},hasPlate:!!sum,hasPlateDays:Object.keys(localStorage).some(function(k){return k.indexOf('dp:day-')===0;}),
+  var hIn=(dps&&+dps.heightIn)||70,act=PREF.act||1.2;
+  // Everyday burn without workouts: Mifflin-St Jeor (male, age 59, same as Daily Plate) x baseline activity.
+  var base=(10*(w*0.4536)+6.25*(hIn*2.54)-5*59+5)*act;
+  return {base:base,hIn:hIn,act:act,sum:sum||{},hasPlate:!!sum,hasPlateDays:Object.keys(localStorage).some(function(k){return k.indexOf('dp:day-')===0;}),
     kt:(dps&&dps.kcal)||null,runs:(stride&&stride.runs)||[],hasStride:!!stride,
     vhist:(vigor&&vigor.history)||{},hasVigor:!!vigor,w:w,wsrc:src,autoW:autoW,vmin:vmin,autoVmin:autoVmin};
 }
@@ -129,8 +134,11 @@ function dayData(D,k){
   var rk=runs.reduce(function(a,r){return a+runKcal(r,D.w);},0);
   var vg=!!D.vhist[k],vk=vg?vigorKcal(D.vmin,D.w):0;
   var eat=s?s.eat:0;
-  return {k:k,s:s,eat:eat,plan:s?s.plan:0,kt:(s&&s.kt)||D.kt||0,miles:miles,runs:runs.length,rk:rk,vg:vg,vk:vk,burn:rk+vk,net:eat-rk-vk};
+  var total=D.base+rk+vk;
+  return {k:k,s:s,eat:eat,plan:s?s.plan:0,kt:(s&&s.kt)||D.kt||0,miles:miles,runs:runs.length,rk:rk,vg:vg,vk:vk,work:rk+vk,total:total,bal:eat-total};
 }
+function lbWeek(deficit){return deficit*7/3500;}
+function balTxt(b){return b<=0?fmt(-b)+' under':fmt(b)+' over';}
 
 function render(){
   var D=load(),now=new Date(),today=dk(now);
@@ -144,42 +152,54 @@ function render(){
   // Today
   h+='<div class="card"><h2>Today <span>'+now.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</span></h2>';
   h+='<div class="big3"><div><div class="v eat">'+(t.s?fmt(t.eat):'–')+'</div><div class="k">Eaten</div></div>'+
-     '<div><div class="v burn">'+fmt(t.burn)+'</div><div class="k">Burned (est.)</div></div>'+
-     '<div><div class="v net">'+(t.s?fmt(t.net):'–')+'</div><div class="k">Net</div></div></div>';
+     '<div><div class="v burn">'+fmt(t.total)+'</div><div class="k">Burned (est.)</div></div>'+
+     '<div><div class="v net">'+(t.s?(t.bal<=0?'−':'+')+fmt(Math.abs(t.bal)):'–')+'</div><div class="k">'+(t.s&&t.bal>0?'Surplus':'Deficit')+' so far</div></div></div>';
+  if(t.s){
+    // Project the finished day: whatever's eaten, or the full plan if more is still to come.
+    var fin=Math.max(t.eat,t.plan),fdef=t.total-fin,lw=lbWeek(fdef);
+    h+='<p class="note" style="margin:12px 0 0;text-align:center">'+
+      (fin>t.eat?'Eat the rest of today’s plan ('+fmt(fin)+' kcal) and you’ll finish ':'You’ll finish today ')+
+      (fdef>=0?'about <b>'+fmt(fdef)+' under</b>, a pace of about <b>'+(Math.round(lw*10)/10)+' lb a week</b>.':'about <b>'+fmt(-fdef)+' over</b> what you burn.')+'</p>';
+  }
   if(t.kt&&t.s){
-    var pct=Math.max(0,Math.min(1,t.net/t.kt))*100,left=t.kt-t.net;
-    h+='<div class="target"><div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+
-       '<div class="tline"><span>Target '+fmt(t.kt)+' kcal</span><span>'+(left>=0?fmt(left)+' left':fmt(-left)+' over')+'</span></div></div>';
+    var pct=Math.max(0,Math.min(1,t.eat/t.kt))*100,left=t.kt-t.eat;
+    h+='<div class="target"><div class="bar"><i style="width:'+pct.toFixed(1)+'%;background:var(--eat)"></i></div>'+
+       '<div class="tline"><span>Daily Plate target '+fmt(t.kt)+' kcal</span><span>'+(left>=0?fmt(left)+' left to eat':fmt(-left)+' over')+'</span></div></div>';
   }
   h+='<div class="src">'+
-     '<div><span>Daily Plate'+(t.s?' <span class="m">· '+fmt(t.plan)+' planned</span>':'')+'</span><b class="eat">'+(t.s?fmt(t.eat)+' kcal':'<span class="m">no data</span>')+'</b></div>'+
+     '<div><span>Eaten · Daily Plate'+(t.s?' <span class="m">· '+fmt(t.plan)+' planned</span>':'')+'</span><b class="eat">'+(t.s?fmt(t.eat)+' kcal':'<span class="m">no data</span>')+'</b></div>'+
+     '<div><span>Everyday burn <span class="m">· whole day</span></span><b class="burn">'+fmt(D.base)+' kcal</b></div>'+
      '<div><span>Stride'+(t.runs?' <span class="m">· '+(Math.round(t.miles*10)/10)+' mi</span>':'')+'</span><b class="burn">'+(t.runs?fmt(t.rk)+' kcal':'<span class="m">'+(D.hasStride?'no run':'no data')+'</span>')+'</b></div>'+
      '<div><span>Vigor'+(t.vg?' <span class="m">· '+D.vmin+' min</span>':'')+'</span><b class="burn">'+(t.vg?fmt(t.vk)+' kcal':'<span class="m">'+(D.hasVigor?'not done yet':'no data')+'</span>')+'</b></div>'+
      '</div></div>';
 
   // Last 7 days
   var days=[];for(var i=6;i>=0;i--){var d=new Date(now);d.setDate(d.getDate()-i);days.push(dayData(D,dk(d)));}
-  var maxV=Math.max.apply(null,days.map(function(x){return Math.max(x.eat,x.burn);}).concat([1]));
+  var maxV=Math.max.apply(null,days.map(function(x){return Math.max(x.eat,x.total);}).concat([1]));
   h+='<div class="card"><h2>Last 7 days</h2><div class="chart">';
   days.forEach(function(x){
     var dt=new Date(x.k+'T12:00:00');
     h+='<div class="col" title="'+x.k+'"><div class="pair">'+
-       '<i class="e" style="height:'+(x.eat/maxV*100).toFixed(1)+'%"></i><i class="b" style="height:'+(x.burn/maxV*100).toFixed(1)+'%"></i></div>'+
+       '<i class="e" style="height:'+(x.s?x.eat/maxV*100:0).toFixed(1)+'%"></i><i class="b" style="height:'+(x.total/maxV*100).toFixed(1)+'%"></i></div>'+
        '<div class="lbl">'+dt.toLocaleDateString(undefined,{weekday:'narrow'})+'</div></div>';
   });
-  h+='</div><div class="legend"><span><i style="background:var(--eat)"></i>Eaten</span><span><i style="background:var(--burn)"></i>Burned (est.)</span></div>';
-  h+='<table style="margin-top:12px"><thead><tr><th>Day</th><th>Eaten</th><th>Burned</th><th>Net</th></tr></thead><tbody>';
+  h+='</div><div class="legend"><span><i style="background:var(--eat)"></i>Eaten</span><span><i style="background:var(--burn)"></i>Burned (everyday + workouts)</span></div>';
+  h+='<table style="margin-top:12px"><thead><tr><th>Day</th><th>Eaten</th><th>Burned</th><th>Deficit</th></tr></thead><tbody>';
   var n=0,se=0,sb=0;
   days.slice().reverse().forEach(function(x){
     var dt=new Date(x.k+'T12:00:00');
     var has=!!x.s;
-    if(has){n++;se+=x.eat;sb+=x.burn;}
+    if(has){n++;se+=x.eat;sb+=x.total;}
     h+='<tr><td>'+esc(x.k===today?'Today':dt.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+'</td>'+
-       '<td class="eat">'+(has?fmt(x.eat):'–')+'</td><td class="burn">'+(x.burn?fmt(x.burn):'–')+'</td><td>'+(has?fmt(x.net):'–')+'</td></tr>';
+       '<td class="eat">'+(has?fmt(x.eat):'–')+'</td><td class="burn">'+fmt(x.total)+'</td><td>'+(has?(x.bal<=0?fmt(-x.bal):'+'+fmt(x.bal)):'–')+'</td></tr>';
   });
-  if(n)h+='<tr class="avg"><td>Average</td><td class="eat">'+fmt(se/n)+'</td><td class="burn">'+fmt(sb/n)+'</td><td>'+fmt((se-sb)/n)+'</td></tr>';
+  if(n)h+='<tr class="avg"><td>Average</td><td class="eat">'+fmt(se/n)+'</td><td class="burn">'+fmt(sb/n)+'</td><td>'+((sb-se)>=0?fmt((sb-se)/n):'+'+fmt((se-sb)/n))+'</td></tr>';
   h+='</tbody></table>';
-  if(n)h+='<p class="note">Average covers the '+n+' day'+(n===1?'':'s')+' with Daily Plate data.</p>';
+  if(n){
+    var avgDef=(sb-se)/n,pace=lbWeek(avgDef);
+    h+='<p class="note">'+(avgDef>0?'At this average you’re on pace to lose about <b>'+(Math.round(pace*10)/10)+' lb a week</b>. Your goal of 20 lb in 3 months needs about 1.5 lb a week.':'At this average you’re eating more than you burn.')+
+       ' Average covers the '+n+' day'+(n===1?'':'s')+' with Daily Plate data. Days you didn’t check everything off will look better than they were.</p>';
+  }
   h+='</div>';
 
   document.getElementById('out').innerHTML=h;
@@ -190,6 +210,8 @@ function render(){
 }
 
 document.getElementById('wt').addEventListener('change',function(e){var v=parseFloat(e.target.value);PREF.w=(v>=80&&v<=500)?v:null;savePref();render();});
+document.getElementById('act').value=String(PREF.act||1.2);
+document.getElementById('act').addEventListener('change',function(e){PREF.act=parseFloat(e.target.value)||1.2;savePref();render();});
 document.getElementById('vm').addEventListener('change',function(e){var v=parseInt(e.target.value,10);PREF.vm=(v>=5&&v<=120)?v:null;savePref();render();});
 // Refresh when coming back to this app (data may have changed in another app).
 document.addEventListener('visibilitychange',function(){if(!document.hidden)render();});
