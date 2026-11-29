@@ -303,6 +303,7 @@ function lsSet(k,v){try{localStorage.setItem('dp:'+k,JSON.stringify(v));}catch(e
 var timers={};
 function persist(k,v){
   v.u=Date.now();lsSet(k,v);
+  if(k.indexOf('day-')===0)sumDay(k.slice(4),v);
   clearTimeout(timers[k]);
   timers[k]=setTimeout(function(){dbSet(k,v);},500);
 }
@@ -322,6 +323,26 @@ function dbGet(k){
 var stored=lsGet('settings');
 S.settings=Object.assign({},DEF,stored||{});
 if(!S.settings.startDate){S.settings.startDate=todayKey();lsSet('settings',S.settings);}
+
+/* Daily totals for the Overview app (same site, reads localStorage 'dp:sum').
+   One entry per date: eat/plan kcal, eaten/planned protein, and the targets that day. */
+function sumDay(k,d){
+  try{
+    if(!d||!d.items)return;
+    var a=tally(d.items,false),e=tally(d.items,true),all=lsGet('sum')||{};
+    all[k]={eat:Math.round(e.kcal),plan:Math.round(a.kcal),p:Math.round(e.p*10)/10,pp:Math.round(a.p*10)/10,kt:S.settings.kcal,pt:S.settings.protein};
+    lsSet('sum',all);
+  }catch(err){}
+}
+function sumAll(){
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      if(key&&key.indexOf('dp:day-')===0){var k=key.slice(7),v=lsGet('day-'+k);if(v){migrate(k,v);sumDay(k,v);}}
+    }
+    sumDay(todayKey(),loadDay(todayKey()));
+  }catch(err){}
+}
 
 /* ---------- helpers ---------- */
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -759,6 +780,7 @@ function sync(){
 
 /* ---------- start ---------- */
 loadDay(S.date);
+sumAll();
 render();
 setInterval(paintWin,30000);
 sync();

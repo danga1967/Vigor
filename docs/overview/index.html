@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overview</title>
+<meta name="theme-color" content="#1f3a5f">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+/* Overview: read-only daily calorie picture built from the other apps on this site.
+   Reads localStorage only (same origin): dp:sum + dp:settings (Daily Plate),
+   stride.v1 (Stride runs), vigor.v1 (Vigor sessions). Never writes to their keys. */
+:root{
+  --bg:#eef1f5; --card:#ffffff; --ink:#18202b; --mute:#5d6878; --line:#d8dee7;
+  --accent:#1f3a5f; --eat:#0e6b5b; --burn:#c2410c; --net:#1f3a5f; --track:#e2e7ee;
+  --shadow:0 1px 2px rgba(20,30,45,.08);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10151c;--card:#19212b;--ink:#e7edf4;--mute:#97a3b3;--line:#28323f;
+    --accent:#8fb4e6;--eat:#4cc3a8;--burn:#ff9055;--net:#8fb4e6;--track:#26303c;color-scheme:dark}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.45 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto}
+h1{font-size:1.6rem;margin:4px 2px 2px}
+.sub{color:var(--mute);margin:0 2px 16px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:1.05rem;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 span{font-weight:500;color:var(--mute);font-size:.85rem}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.big3 .v{font-size:1.65rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.big3 .k{font-size:.8rem;color:var(--mute);margin-top:2px}
+.eat{color:var(--eat)} .burn{color:var(--burn)} .net{color:var(--net)}
+.target{margin-top:14px}
+.bar{height:12px;border-radius:7px;background:var(--track);overflow:hidden;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--net);border-radius:7px}
+.tline{display:flex;justify-content:space-between;font-size:.85rem;color:var(--mute);margin-top:6px;gap:8px;flex-wrap:wrap}
+.src{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:.9rem}
+.src div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.src b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.src .m{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:600;text-align:right;padding:0 4px 6px}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:7px 4px;border-top:1px solid var(--line)}
+tr.avg td{font-weight:700}
+.chart{display:flex;align-items:flex-end;gap:6px;height:120px;margin:4px 0 6px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.chart .pair{flex:1;width:100%;max-width:40px;display:flex;align-items:flex-end;gap:3px;border-bottom:2px solid var(--track)}
+.chart .pair i{flex:1;border-radius:4px 4px 0 0;min-height:0}
+.chart .pair .e{background:var(--eat)} .chart .pair .b{background:var(--burn)}
+.chart .lbl{font-size:.72rem;color:var(--mute)}
+.legend{display:flex;gap:14px;font-size:.8rem;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{font-size:.85rem;color:var(--mute);margin:6px 2px}
+.warn{background:color-mix(in srgb,var(--burn) 12%,var(--card));border-color:color-mix(in srgb,var(--burn) 35%,var(--line))}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.apps a{display:block;text-align:center;padding:12px 6px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
+label.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
+input[type=number]{width:96px;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Overview</h1>
+  <p class="sub" id="sub">Calories from Daily Plate, Stride and Vigor</p>
+  <div id="out"></div>
+  <div class="card">
+    <h2>Open an app</h2>
+    <div class="apps">
+      <a href="../plate/">Daily Plate</a><a href="../stride/">Stride</a><a href="../vigor/">Vigor</a>
+    </div>
+  </div>
+  <div class="card">
+    <details>
+      <summary>How the numbers work</summary>
+      <p class="note"><b>Eaten</b> is what you've checked off in Daily Plate. Items not checked off don't count yet.</p>
+      <p class="note"><b>Burned</b> is an estimate of the extra calories your workouts used: runs from Stride (about 0.7 kcal per pound of body weight per mile) and finished Vigor sessions (moderate strength and mobility work, by minutes).</p>
+      <p class="note"><b>Net</b> is eaten minus burned. Your Daily Plate calorie target already assumes some light activity, so treat the net number as a guide, not an exact count.</p>
+      <p class="note">This page only reads the other apps' data on this phone. It never changes it.</p>
+      <label class="row">Body weight for estimates (lb) <input type="number" id="wt" inputmode="decimal" min="80" max="500" step="1"></label>
+      <label class="row">Vigor session length (min) <input type="number" id="vm" inputmode="numeric" min="5" max="120" step="5"></label>
+    </details>
+  </div>
+</main>
+<script>
+(function(){
+'use strict';
+var pad=function(n){return String(n).padStart(2,'0');};
+function dk(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function read(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+function fmt(n){return Math.round(n).toLocaleString();}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var PREF=read('ov.v1')||{};
+function savePref(){try{localStorage.setItem('ov.v1',JSON.stringify(PREF));}catch(e){}}
+
+function load(){
+  var sum=read('dp:sum'),dps=read('dp:settings'),stride=read('stride.v1'),vigor=read('vigor.v1');
+  // Latest body weight: Overview setting, then Daily Plate log, then Vigor log, then Daily Plate start weight.
+  var w=null,src='';
+  var dw=(dps&&dps.weights||[]).slice().sort(function(a,b){return a.d<b.d?-1:1;});
+  if(dw.length){w=dw[dw.length-1].w;src='Daily Plate';}
+  else if(vigor&&vigor.weights){var vk=Object.keys(vigor.weights).sort();if(vk.length){w=vigor.weights[vk[vk.length-1]];src='Vigor';}}
+  if(!w&&dps&&dps.startW){w=dps.startW;src='Daily Plate';}
+  if(!w){w=200;src='default';}
+  var autoW=w;
+  if(PREF.w){w=PREF.w;src='your setting';}
+  var vmin=(vigor&&vigor.settings&&vigor.settings.duration)||60;
+  var autoVmin=vmin;
+  if(PREF.vm){vmin=PREF.vm;}
+  return {sum:sum||{},hasPlate:!!sum,hasPlateDays:Object.keys(localStorage).some(function(k){return k.indexOf('dp:day-')===0;}),
+    kt:(dps&&dps.kcal)||null,runs:(stride&&stride.runs)||[],hasStride:!!stride,
+    vhist:(vigor&&vigor.history)||{},hasVigor:!!vigor,w:w,wsrc:src,autoW:autoW,vmin:vmin,autoVmin:autoVmin};
+}
+
+function runKcal(r,lb){return (Number(r.distance)||0)*0.7*lb;}
+function vigorKcal(min,lb){return 3.5*(lb/2.2046)*min/60;}
+
+function dayData(D,k){
+  var s=D.sum[k]||null;
+  var runs=D.runs.filter(function(r){return r.date===k;});
+  var miles=runs.reduce(function(a,r){return a+(Number(r.distance)||0);},0);
+  var rk=runs.reduce(function(a,r){return a+runKcal(r,D.w);},0);
+  var vg=!!D.vhist[k],vk=vg?vigorKcal(D.vmin,D.w):0;
+  var eat=s?s.eat:0;
+  return {k:k,s:s,eat:eat,plan:s?s.plan:0,kt:(s&&s.kt)||D.kt||0,miles:miles,runs:runs.length,rk:rk,vg:vg,vk:vk,burn:rk+vk,net:eat-rk-vk};
+}
+
+function render(){
+  var D=load(),now=new Date(),today=dk(now);
+  var t=dayData(D,today);
+  var h='';
+  if(!D.hasPlate){
+    h+='<div class="card warn"><h2>Open Daily Plate once</h2><p class="note" style="margin:0">'+
+      (D.hasPlateDays?'Daily Plate has data on this phone, but it needs to be opened once after its latest update so it can share its daily totals here.':'No Daily Plate data found on this phone yet. Open Daily Plate and check off what you eat.')+
+      '</p></div>';
+  }
+  // Today
+  h+='<div class="card"><h2>Today <span>'+now.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</span></h2>';
+  h+='<div class="big3"><div><div class="v eat">'+(t.s?fmt(t.eat):'–')+'</div><div class="k">Eaten</div></div>'+
+     '<div><div class="v burn">'+fmt(t.burn)+'</div><div class="k">Burned (est.)</div></div>'+
+     '<div><div class="v net">'+(t.s?fmt(t.net):'–')+'</div><div class="k">Net</div></div></div>';
+  if(t.kt&&t.s){
+    var pct=Math.max(0,Math.min(1,t.net/t.kt))*100,left=t.kt-t.net;
+    h+='<div class="target"><div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+
+       '<div class="tline"><span>Target '+fmt(t.kt)+' kcal</span><span>'+(left>=0?fmt(left)+' left':fmt(-left)+' over')+'</span></div></div>';
+  }
+  h+='<div class="src">'+
+     '<div><span>Daily Plate'+(t.s?' <span class="m">· '+fmt(t.plan)+' planned</span>':'')+'</span><b class="eat">'+(t.s?fmt(t.eat)+' kcal':'<span class="m">no data</span>')+'</b></div>'+
+     '<div><span>Stride'+(t.runs?' <span class="m">· '+(Math.round(t.miles*10)/10)+' mi</span>':'')+'</span><b class="burn">'+(t.runs?fmt(t.rk)+' kcal':'<span class="m">'+(D.hasStride?'no run':'no data')+'</span>')+'</b></div>'+
+     '<div><span>Vigor'+(t.vg?' <span class="m">· '+D.vmin+' min</span>':'')+'</span><b class="burn">'+(t.vg?fmt(t.vk)+' kcal':'<span class="m">'+(D.hasVigor?'not done yet':'no data')+'</span>')+'</b></div>'+
+     '</div></div>';
+
+  // Last 7 days
+  var days=[];for(var i=6;i>=0;i--){var d=new Date(now);d.setDate(d.getDate()-i);days.push(dayData(D,dk(d)));}
+  var maxV=Math.max.apply(null,days.map(function(x){return Math.max(x.eat,x.burn);}).concat([1]));
+  h+='<div class="card"><h2>Last 7 days</h2><div class="chart">';
+  days.forEach(function(x){
+    var dt=new Date(x.k+'T12:00:00');
+    h+='<div class="col" title="'+x.k+'"><div class="pair">'+
+       '<i class="e" style="height:'+(x.eat/maxV*100).toFixed(1)+'%"></i><i class="b" style="height:'+(x.burn/maxV*100).toFixed(1)+'%"></i></div>'+
+       '<div class="lbl">'+dt.toLocaleDateString(undefined,{weekday:'narrow'})+'</div></div>';
+  });
+  h+='</div><div class="legend"><span><i style="background:var(--eat)"></i>Eaten</span><span><i style="background:var(--burn)"></i>Burned (est.)</span></div>';
+  h+='<table style="margin-top:12px"><thead><tr><th>Day</th><th>Eaten</th><th>Burned</th><th>Net</th></tr></thead><tbody>';
+  var n=0,se=0,sb=0;
+  days.slice().reverse().forEach(function(x){
+    var dt=new Date(x.k+'T12:00:00');
+    var has=!!x.s;
+    if(has){n++;se+=x.eat;sb+=x.burn;}
+    h+='<tr><td>'+esc(x.k===today?'Today':dt.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+'</td>'+
+       '<td class="eat">'+(has?fmt(x.eat):'–')+'</td><td class="burn">'+(x.burn?fmt(x.burn):'–')+'</td><td>'+(has?fmt(x.net):'–')+'</td></tr>';
+  });
+  if(n)h+='<tr class="avg"><td>Average</td><td class="eat">'+fmt(se/n)+'</td><td class="burn">'+fmt(sb/n)+'</td><td>'+fmt((se-sb)/n)+'</td></tr>';
+  h+='</tbody></table>';
+  if(n)h+='<p class="note">Average covers the '+n+' day'+(n===1?'':'s')+' with Daily Plate data.</p>';
+  h+='</div>';
+
+  document.getElementById('out').innerHTML=h;
+  document.getElementById('sub').textContent='Calories from Daily Plate, Stride and Vigor · weight '+fmt(D.w)+' lb ('+D.wsrc+')';
+  var wt=document.getElementById('wt'),vm=document.getElementById('vm');
+  if(document.activeElement!==wt){wt.value=PREF.w||'';wt.placeholder=fmt(D.autoW);}
+  if(document.activeElement!==vm){vm.value=PREF.vm||'';vm.placeholder=D.autoVmin;}
+}
+
+document.getElementById('wt').addEventListener('change',function(e){var v=parseFloat(e.target.value);PREF.w=(v>=80&&v<=500)?v:null;savePref();render();});
+document.getElementById('vm').addEventListener('change',function(e){var v=parseInt(e.target.value,10);PREF.vm=(v>=5&&v<=120)?v:null;savePref();render();});
+// Refresh when coming back to this app (data may have changed in another app).
+document.addEventListener('visibilitychange',function(){if(!document.hidden)render();});
+window.addEventListener('storage',render);
+render();
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
