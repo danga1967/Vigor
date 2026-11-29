@@ -82,7 +82,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <details>
       <summary>How the numbers work</summary>
       <p class="note"><b>Eaten</b> is what you've checked off in Daily Plate. Items not checked off don't count yet.</p>
-      <p class="note"><b>Burned</b> is your everyday burn plus your workouts. Everyday burn is what your body uses on a normal day without exercise, estimated from your weight, height (from Daily Plate) and age 59, times the activity level below. Workouts are runs from Stride (about 0.7 kcal per pound of body weight per mile) and finished Vigor sessions (moderate strength and mobility work, by minutes).</p>
+      <p class="note"><b>Burned</b> is your everyday burn plus your workouts. Everyday burn is what your body uses on a normal day without exercise, estimated from your weight, height (from Daily Plate) and age 59, times the activity level below. On days with steps from the Steps app, it uses your real steps instead of the activity level: a mostly-sitting baseline (which covers about 3,000 steps) plus a walking estimate for every step beyond that, leaving out steps taken on runs. Workouts are runs from Stride (about 0.7 kcal per pound of body weight per mile) and finished Vigor sessions (moderate strength and mobility work, by minutes).</p>
       <p class="note"><b>Deficit</b> is burned minus eaten. About 3,500 calories of deficit is roughly 1 lb of fat. All burn figures are estimates, so compare against your real weigh-ins and adjust the activity level if the pace doesn't match.</p>
       <p class="note">This page only reads the other apps' data on this phone. It never changes it.</p>
       <label class="row">Body weight for estimates (lb) <input type="number" id="wt" inputmode="decimal" min="80" max="500" step="1"></label>
@@ -102,6 +102,24 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 var PREF=read('ov.v1')||{};
 function savePref(){try{localStorage.setItem('ov.v1',JSON.stringify(PREF));}catch(e){}}
 
+/* Steps arrive from the Steps Android app, which opens this page as
+   overview/#steps=YYYY-MM-DD:count,YYYY-MM-DD:count&at=<ms>. Merge into 'ov.steps', then clear the hash. */
+function importSteps(){
+  var m=/[#&]steps=([^&]*)/.exec(location.hash||'');
+  if(!m)return;
+  var all=read('ov.steps')||{},n=0;
+  decodeURIComponent(m[1]).split(',').forEach(function(p){
+    var kv=p.split(':'),c=parseInt(kv[1],10);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(kv[0])&&c>=0&&c<200000){all[kv[0]]=c;n++;}
+  });
+  try{
+    localStorage.setItem('ov.steps',JSON.stringify(all));
+    if(n)localStorage.setItem('ov.stepsAt',String(Date.now()));
+  }catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+}
+importSteps();
+
 function load(){
   var sum=read('dp:sum'),dps=read('dp:settings'),stride=read('stride.v1'),vigor=read('vigor.v1');
   // Latest body weight: Overview setting, then Daily Plate log, then Vigor log, then Daily Plate start weight.
@@ -118,8 +136,9 @@ function load(){
   if(PREF.vm){vmin=PREF.vm;}
   var hIn=(dps&&+dps.heightIn)||70,act=PREF.act||1.2;
   // Everyday burn without workouts: Mifflin-St Jeor (male, age 59, same as Daily Plate) x baseline activity.
-  var base=(10*(w*0.4536)+6.25*(hIn*2.54)-5*59+5)*act;
-  return {base:base,hIn:hIn,act:act,sum:sum||{},hasPlate:!!sum,hasPlateDays:Object.keys(localStorage).some(function(k){return k.indexOf('dp:day-')===0;}),
+  var bmr=10*(w*0.4536)+6.25*(hIn*2.54)-5*59+5,base=bmr*act;
+  var steps=read('ov.steps')||{},stepsAt=+(localStorage.getItem('ov.stepsAt')||0);
+  return {bmr:bmr,base:base,steps:steps,stepsAt:stepsAt,hasSteps:Object.keys(steps).length>0,hIn:hIn,act:act,sum:sum||{},hasPlate:!!sum,hasPlateDays:Object.keys(localStorage).some(function(k){return k.indexOf('dp:day-')===0;}),
     kt:(dps&&dps.kcal)||null,runs:(stride&&stride.runs)||[],hasStride:!!stride,
     vhist:(vigor&&vigor.history)||{},hasVigor:!!vigor,w:w,wsrc:src,autoW:autoW,vmin:vmin,autoVmin:autoVmin};
 }
@@ -134,8 +153,17 @@ function dayData(D,k){
   var rk=runs.reduce(function(a,r){return a+runKcal(r,D.w);},0);
   var vg=!!D.vhist[k],vk=vg?vigorKcal(D.vmin,D.w):0;
   var eat=s?s.eat:0;
-  var total=D.base+rk+vk;
-  return {k:k,s:s,eat:eat,plan:s?s.plan:0,kt:(s&&s.kt)||D.kt||0,miles:miles,runs:runs.length,rk:rk,vg:vg,vk:vk,work:rk+vk,total:total,bal:eat-total};
+  // With real steps: sedentary baseline (x1.2, covers ~3,000 everyday steps) plus walking burn for the rest.
+  // Steps taken while running are already counted in the run, so take out ~1,600 per mile run.
+  var st=(k in D.steps)?D.steps[k]:null,sk=0,base=D.base;
+  if(st!==null){
+    var extra=Math.max(0,st-miles*1600-3000);
+    sk=extra*0.35*D.w/2000;
+    base=D.bmr*1.2+sk;
+  }
+  var total=base+rk+vk;
+  return {k:k,s:s,eat:eat,plan:s?s.plan:0,kt:(s&&s.kt)||D.kt||0,miles:miles,runs:runs.length,rk:rk,vg:vg,vk:vk,work:rk+vk,
+    steps:st,sk:sk,base:base,total:total,bal:eat-total};
 }
 function lbWeek(deficit){return deficit*7/3500;}
 function balTxt(b){return b<=0?fmt(-b)+' under':fmt(b)+' over';}
@@ -168,10 +196,12 @@ function render(){
   }
   h+='<div class="src">'+
      '<div><span>Eaten · Daily Plate'+(t.s?' <span class="m">· '+fmt(t.plan)+' planned</span>':'')+'</span><b class="eat">'+(t.s?fmt(t.eat)+' kcal':'<span class="m">no data</span>')+'</b></div>'+
-     '<div><span>Everyday burn <span class="m">· whole day</span></span><b class="burn">'+fmt(D.base)+' kcal</b></div>'+
+     '<div><span>Everyday burn <span class="m">· '+(t.steps!==null?fmt(t.steps)+' steps':'whole day, no steps yet')+'</span></span><b class="burn">'+fmt(t.base)+' kcal</b></div>'+
      '<div><span>Stride'+(t.runs?' <span class="m">· '+(Math.round(t.miles*10)/10)+' mi</span>':'')+'</span><b class="burn">'+(t.runs?fmt(t.rk)+' kcal':'<span class="m">'+(D.hasStride?'no run':'no data')+'</span>')+'</b></div>'+
      '<div><span>Vigor'+(t.vg?' <span class="m">· '+D.vmin+' min</span>':'')+'</span><b class="burn">'+(t.vg?fmt(t.vk)+' kcal':'<span class="m">'+(D.hasVigor?'not done yet':'no data')+'</span>')+'</b></div>'+
-     '</div></div>';
+     '</div>'+
+     (D.stepsAt?'<p class="note" style="margin:8px 0 0">Steps synced '+new Date(D.stepsAt).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})+'. Open Overview from the Steps app to refresh them.</p>':'')+
+     '</div>';
 
   // Last 7 days
   var days=[];for(var i=6;i>=0;i--){var d=new Date(now);d.setDate(d.getDate()-i);days.push(dayData(D,dk(d)));}
@@ -190,7 +220,8 @@ function render(){
     var dt=new Date(x.k+'T12:00:00');
     var has=!!x.s;
     if(has){n++;se+=x.eat;sb+=x.total;}
-    h+='<tr><td>'+esc(x.k===today?'Today':dt.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+'</td>'+
+    h+='<tr><td>'+esc(x.k===today?'Today':dt.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+
+       (x.steps!==null?'<div class="m" style="font-size:.78rem;color:var(--mute)">'+fmt(x.steps)+' steps</div>':'')+'</td>'+
        '<td class="eat">'+(has?fmt(x.eat):'–')+'</td><td class="burn">'+fmt(x.total)+'</td><td>'+(has?(x.bal<=0?fmt(-x.bal):'+'+fmt(x.bal)):'–')+'</td></tr>';
   });
   if(n)h+='<tr class="avg"><td>Average</td><td class="eat">'+fmt(se/n)+'</td><td class="burn">'+fmt(sb/n)+'</td><td>'+((sb-se)>=0?fmt((sb-se)/n):'+'+fmt((se-sb)/n))+'</td></tr>';
@@ -216,6 +247,8 @@ document.getElementById('vm').addEventListener('change',function(e){var v=parseI
 // Refresh when coming back to this app (data may have changed in another app).
 document.addEventListener('visibilitychange',function(){if(!document.hidden)render();});
 window.addEventListener('storage',render);
+// The Steps app may reopen an already-open Overview with a new #steps=... hash.
+window.addEventListener('hashchange',function(){importSteps();render();});
 render();
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   navigator.serviceWorker.register('sw.js').catch(function(){});

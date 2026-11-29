@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .check.js
 src/icon_preview.png
+android/**/build/
+android/**/.gradle/
+android/**/local.properties
