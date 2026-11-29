@@ -1,7 +1,7 @@
 /* Overview service worker - offline + installability.
    Lives in its own folder (its scope). All apps on this site share one origin, so only
    ever delete caches that start with this app's prefix. Bump CACHE to force a refresh. */
-const CACHE = 'overview-v3';
+const CACHE = 'overview-v4';
 const PREFIX = 'overview-';
 
 self.addEventListener('install', e => {

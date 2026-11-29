@@ -62,6 +62,7 @@ tr.avg td{font-weight:700}
 .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .apps a{display:block;text-align:center;padding:12px 6px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
 label.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;flex-wrap:wrap}
+.stepsbtn{display:block;margin-top:12px;text-align:center;padding:12px;border-radius:12px;background:var(--accent);color:var(--card);font-weight:600;text-decoration:none;min-height:44px}
 select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
 input[type=number]{width:96px;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
@@ -99,6 +100,8 @@ function dk(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate(
 function read(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
 function fmt(n){return Math.round(n).toLocaleString();}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var STEPS_SYNC='intent://sync#Intent;scheme=dpsteps;package=io.github.danga1967.steps;S.browser_fallback_url='+
+  encodeURIComponent('https://github.com/danga1967/Vigor/releases/tag/steps-latest')+';end';
 var PREF=read('ov.v1')||{};
 function savePref(){try{localStorage.setItem('ov.v1',JSON.stringify(PREF));}catch(e){}}
 
@@ -200,7 +203,10 @@ function render(){
      '<div><span>Stride'+(t.runs?' <span class="m">· '+(Math.round(t.miles*10)/10)+' mi</span>':'')+'</span><b class="burn">'+(t.runs?fmt(t.rk)+' kcal':'<span class="m">'+(D.hasStride?'no run':'no data')+'</span>')+'</b></div>'+
      '<div><span>Vigor'+(t.vg?' <span class="m">· '+D.vmin+' min</span>':'')+'</span><b class="burn">'+(t.vg?fmt(t.vk)+' kcal':'<span class="m">'+(D.hasVigor?'not done yet':'no data')+'</span>')+'</b></div>'+
      '</div>'+
-     (D.stepsAt?'<p class="note" style="margin:8px 0 0">Steps synced '+new Date(D.stepsAt).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})+'. Open Overview from the Steps app to refresh them.</p>':'')+
+     // Opens the Steps Android app, which reads Health Connect and comes straight back here with #steps=...
+     // If Steps isn't installed, Chrome goes to the download page instead.
+     '<a class="stepsbtn" href="'+STEPS_SYNC+'">Refresh steps</a>'+
+     '<p class="note" style="margin:6px 0 0;text-align:center">'+(D.stepsAt?'Steps last updated '+new Date(D.stepsAt).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})+'.':'Needs the Steps app on this phone.')+'</p>'+
      '</div>';
 
   // Last 7 days

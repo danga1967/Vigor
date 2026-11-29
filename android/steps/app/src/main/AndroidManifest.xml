@@ -24,6 +24,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Overview's "Refresh steps" button opens dpsteps://sync to fetch steps and come straight back. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dpsteps" android:host="sync" />
+            </intent-filter>
         </activity>
 
         <!-- Health Connect requires a privacy screen explaining how the data is used. -->
