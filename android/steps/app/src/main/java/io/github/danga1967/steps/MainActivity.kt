@@ -9,6 +9,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
@@ -36,8 +37,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var primary: Button
     private lateinit var secondary: Button
 
-    private val requestPermissions =
-        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+    private val requestPermissions: ActivityResultLauncher<Set<String>> =
+        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted: Set<String> ->
             if (granted.containsAll(permissions)) readAndOpen() else showNoPermission()
         }
 
@@ -124,20 +125,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun showNoPermission() = show(
-        "Steps needs permission to read your step count from Health Connect. " +
-            "It only reads steps, and they stay on your phone.\n\n" +
-            "If you don't see your steps after allowing it, open Samsung Health → Settings → Health Connect " +
-            "and make sure Samsung Health is allowed to share Steps.",
-        "Allow access" to { requestPermissions.launch(permissions) },
-        "Open Overview without steps" to { openOverview(null) }
-    )
+    private fun askAgain() {
+        requestPermissions.launch(permissions)
+    }
 
-    private fun showError(e: Exception) = show(
-        "Something went wrong reading your steps:\n${e.message ?: e.javaClass.simpleName}",
-        "Try again" to { start() },
-        "Open Overview without steps" to { openOverview(null) }
-    )
+    private fun showNoPermission() {
+        show(
+            "Steps needs permission to read your step count from Health Connect. " +
+                "It only reads steps, and they stay on your phone.\n\n" +
+                "If you don't see your steps after allowing it, open Samsung Health → Settings → Health Connect " +
+                "and make sure Samsung Health is allowed to share Steps.",
+            "Allow access" to { askAgain() },
+            "Open Overview without steps" to { openOverview(null) }
+        )
+    }
+
+    private fun showError(e: Exception) {
+        show(
+            "Something went wrong reading your steps:\n${e.message ?: e.javaClass.simpleName}",
+            "Try again" to { start() },
+            "Open Overview without steps" to { openOverview(null) }
+        )
+    }
 
     // ---- tiny UI built in code (no layout files) ----
 
