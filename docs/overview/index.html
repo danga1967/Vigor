@@ -83,7 +83,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <details>
       <summary>How the numbers work</summary>
       <p class="note"><b>Eaten</b> is what you've checked off in Daily Plate. Items not checked off don't count yet.</p>
-      <p class="note"><b>Burned</b> is your everyday burn plus your workouts. Everyday burn is what your body uses on a normal day without exercise, estimated from your weight, height (from Daily Plate) and age 59, times the activity level below. On days with steps from the Steps app, it uses your real steps instead of the activity level: a mostly-sitting baseline (which covers about 3,000 steps) plus a walking estimate for every step beyond that, leaving out steps taken on runs. Workouts are runs from Stride (about 0.7 kcal per pound of body weight per mile) and finished Vigor sessions (moderate strength and mobility work, by minutes).</p>
+      <p class="note"><b>Burned</b> is your everyday burn plus your workouts. For today it counts only the part of the day that has gone by (by the clock), so it grows through the day; past days show the whole day. Everyday burn is what your body uses on a normal day without exercise, estimated from your weight, height (from Daily Plate) and age 59, times the activity level below. On days with steps from the Steps app, it uses your real steps instead of the activity level: a mostly-sitting baseline (which covers about 3,000 steps) plus a walking estimate for every step beyond that, leaving out steps taken on runs. Workouts are runs from Stride (about 0.7 kcal per pound of body weight per mile) and finished Vigor sessions (moderate strength and mobility work, by minutes).</p>
       <p class="note"><b>Deficit</b> is burned minus eaten. About 3,500 calories of deficit is roughly 1 lb of fat. All burn figures are estimates, so compare against your real weigh-ins and adjust the activity level if the pace doesn't match.</p>
       <p class="note">This page only reads the other apps' data on this phone. It never changes it.</p>
       <label class="row">Body weight for estimates (lb) <input type="number" id="wt" inputmode="decimal" min="80" max="500" step="1"></label>
@@ -149,7 +149,9 @@ function load(){
 function runKcal(r,lb){return (Number(r.distance)||0)*0.7*lb;}
 function vigorKcal(min,lb){return 3.5*(lb/2.2046)*min/60;}
 
-function dayData(D,k){
+// frac = share of the day's everyday burn to count (1 = whole day; today uses the part of the day gone by).
+function dayData(D,k,frac){
+  if(frac==null)frac=1;
   var s=D.sum[k]||null;
   var runs=D.runs.filter(function(r){return r.date===k;});
   var miles=runs.reduce(function(a,r){return a+(Number(r.distance)||0);},0);
@@ -158,11 +160,11 @@ function dayData(D,k){
   var eat=s?s.eat:0;
   // With real steps: sedentary baseline (x1.2, covers ~3,000 everyday steps) plus walking burn for the rest.
   // Steps taken while running are already counted in the run, so take out ~1,600 per mile run.
-  var st=(k in D.steps)?D.steps[k]:null,sk=0,base=D.base;
+  var st=(k in D.steps)?D.steps[k]:null,sk=0,base=D.base*frac;
   if(st!==null){
     var extra=Math.max(0,st-miles*1600-3000);
     sk=extra*0.35*D.w/2000;
-    base=D.bmr*1.2+sk;
+    base=D.bmr*1.2*frac+sk;
   }
   var total=base+rk+vk;
   return {k:k,s:s,eat:eat,plan:s?s.plan:0,kt:(s&&s.kt)||D.kt||0,miles:miles,runs:runs.length,rk:rk,vg:vg,vk:vk,work:rk+vk,
@@ -173,7 +175,10 @@ function balTxt(b){return b<=0?fmt(-b)+' under':fmt(b)+' over';}
 
 function render(){
   var D=load(),now=new Date(),today=dk(now);
-  var t=dayData(D,today);
+  // Today's everyday burn counts only the part of the day that has passed; workouts count once done.
+  var mid=new Date(now);mid.setHours(0,0,0,0);
+  var frac=Math.max(0,Math.min(1,(now-mid)/864e5));
+  var t=dayData(D,today,frac),tDay=dayData(D,today);
   var h='';
   if(!D.hasPlate){
     h+='<div class="card warn"><h2>Open Daily Plate once</h2><p class="note" style="margin:0">'+
@@ -183,11 +188,11 @@ function render(){
   // Today
   h+='<div class="card"><h2>Today <span>'+now.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</span></h2>';
   h+='<div class="big3"><div><div class="v eat">'+(t.s?fmt(t.eat):'–')+'</div><div class="k">Eaten</div></div>'+
-     '<div><div class="v burn">'+fmt(t.total)+'</div><div class="k">Burned (est.)</div></div>'+
+     '<div><div class="v burn">'+fmt(t.total)+'</div><div class="k">Burned so far (est.)</div></div>'+
      '<div><div class="v net">'+(t.s?(t.bal<=0?'−':'+')+fmt(Math.abs(t.bal)):'–')+'</div><div class="k">'+(t.s&&t.bal>0?'Surplus':'Deficit')+' so far</div></div></div>';
   if(t.s){
     // Project the finished day: whatever's eaten, or the full plan if more is still to come.
-    var fin=Math.max(t.eat,t.plan),fdef=t.total-fin,lw=lbWeek(fdef);
+    var fin=Math.max(t.eat,t.plan),fdef=tDay.total-fin,lw=lbWeek(fdef);
     h+='<p class="note" style="margin:12px 0 0;text-align:center">'+
       (fin>t.eat?'Eat the rest of today’s plan ('+fmt(fin)+' kcal) and you’ll finish ':'You’ll finish today ')+
       (fdef>=0?'about <b>'+fmt(fdef)+' under</b>, a pace of about <b>'+(Math.round(lw*10)/10)+' lb a week</b>.':'about <b>'+fmt(-fdef)+' over</b> what you burn.')+'</p>';
@@ -199,7 +204,7 @@ function render(){
   }
   h+='<div class="src">'+
      '<div><span>Eaten · Daily Plate'+(t.s?' <span class="m">· '+fmt(t.plan)+' planned</span>':'')+'</span><b class="eat">'+(t.s?fmt(t.eat)+' kcal':'<span class="m">no data</span>')+'</b></div>'+
-     '<div><span>Everyday burn <span class="m">· '+(t.steps!==null?fmt(t.steps)+' steps':'whole day, no steps yet')+'</span></span><b class="burn">'+fmt(t.base)+' kcal</b></div>'+
+     '<div><span>Everyday burn <span class="m">· '+(t.steps!==null?fmt(t.steps)+' steps':'so far today, no steps yet')+'</span></span><b class="burn">'+fmt(t.base)+' kcal</b></div>'+
      '<div><span>Stride'+(t.runs?' <span class="m">· '+(Math.round(t.miles*10)/10)+' mi</span>':'')+'</span><b class="burn">'+(t.runs?fmt(t.rk)+' kcal':'<span class="m">'+(D.hasStride?'no run':'no data')+'</span>')+'</b></div>'+
      '<div><span>Vigor'+(t.vg?' <span class="m">· '+D.vmin+' min</span>':'')+'</span><b class="burn">'+(t.vg?fmt(t.vk)+' kcal':'<span class="m">'+(D.hasVigor?'not done yet':'no data')+'</span>')+'</b></div>'+
      '</div>'+
@@ -210,7 +215,7 @@ function render(){
      '</div>';
 
   // Last 7 days
-  var days=[];for(var i=6;i>=0;i--){var d=new Date(now);d.setDate(d.getDate()-i);days.push(dayData(D,dk(d)));}
+  var days=[];for(var i=6;i>=0;i--){var d=new Date(now);d.setDate(d.getDate()-i);days.push(i===0?t:dayData(D,dk(d)));}
   var maxV=Math.max.apply(null,days.map(function(x){return Math.max(x.eat,x.total);}).concat([1]));
   h+='<div class="card"><h2>Last 7 days</h2><div class="chart">';
   days.forEach(function(x){
@@ -252,6 +257,8 @@ document.getElementById('act').addEventListener('change',function(e){PREF.act=pa
 document.getElementById('vm').addEventListener('change',function(e){var v=parseInt(e.target.value,10);PREF.vm=(v>=5&&v<=120)?v:null;savePref();render();});
 // Refresh when coming back to this app (data may have changed in another app).
 document.addEventListener('visibilitychange',function(){if(!document.hidden)render();});
+// Keep today's so-far burn current while the page stays open (skip while typing in a setting).
+setInterval(function(){var a=document.activeElement;if(!document.hidden&&!(a&&/^(INPUT|SELECT)$/.test(a.tagName)))render();},60000);
 window.addEventListener('storage',render);
 // The Steps app may reopen an already-open Overview with a new #steps=... hash.
 window.addEventListener('hashchange',function(){importSteps();render();});
