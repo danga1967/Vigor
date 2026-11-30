@@ -17,6 +17,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.lifecycle.lifecycleScope
@@ -30,6 +31,7 @@ import java.time.format.FormatStyle
 
 /**
  * Steps: shows your daily step totals from Health Connect (where Samsung Health shares them).
+ * Only Samsung Health's steps are counted, so the totals match the Samsung Health app.
  *
  * Two ways in:
  *  - Tapping the app icon shows your steps (today + last 7 days), with a button to send them to Overview.
@@ -43,6 +45,9 @@ class MainActivity : ComponentActivity() {
     private val overviewUrl = "https://danga1967.github.io/Vigor/overview/"
     private val permissions = setOf(HealthPermission.getReadPermission(StepsRecord::class))
     private val days = 30L
+    /** Count only Samsung Health's steps, so the number matches what Samsung Health shows.
+     *  Without this, Health Connect adds steps other apps logged at times Samsung Health didn't. */
+    private val samsungHealth = DataOrigin("com.sec.android.app.shealth")
 
     private val ink = 0xFF18202B.toInt()
     private val mute = 0xFF5D6878.toInt()
@@ -127,10 +132,11 @@ class MainActivity : ComponentActivity() {
                             today.minusDays(days - 1).atStartOfDay(),
                             today.plusDays(1).atStartOfDay()
                         ),
-                        timeRangeSlicer = Period.ofDays(1)
+                        timeRangeSlicer = Period.ofDays(1),
+                        dataOriginFilter = setOf(samsungHealth)
                     )
                 )
-                // Health Connect merges phone + watch steps without double counting.
+                // Samsung Health already merges phone + watch steps without double counting.
                 lastRead = groups.mapNotNull { g ->
                     g.result[StepsRecord.COUNT_TOTAL]?.let { g.startTime.toLocalDate() to it }
                 }.sortedBy { it.first }
@@ -173,7 +179,7 @@ class MainActivity : ComponentActivity() {
 
         content.addView(label("TODAY", mute, 13f, bold = true))
         content.addView(label(nf.format(todaySteps), navy, 64f, bold = true).apply { setPadding(0, dp(2), 0, 0) })
-        content.addView(label("steps", mute, 18f))
+        content.addView(label("steps · from Samsung Health", mute, 18f))
         content.addView(label(
             "Updated " + LocalTime.now().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)),
             mute, 13f
