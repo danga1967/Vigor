@@ -613,6 +613,7 @@ function paintSheet(){
     h+='<p class="note">'+esc(SRC[f.src]||'')+(f.note?' '+esc(f.note):'')+'</p>';
     if(it){
       h+='<div class="fr"><select class="inp" data-in="move" aria-label="Move to">'+slotOptions(it.slot)+'</select></div>';
+      h+='<div class="fr"><button class="btn pri full" data-act="again">+ Add another (ate it again)</button></div>';
       h+='<div class="fr"><button class="btn" data-act="edit" data-f="'+f.id+'">Edit nutrition</button><button class="btn warn" data-act="rm">Remove from this day</button></div>';
     }else{
       h+='<div class="fr"><select class="inp" data-in="addslot" aria-label="Add to">'+slotOptions(sh.slot)+'</select></div>';
@@ -659,7 +660,7 @@ function paintList(){
   var el=document.getElementById('plist');
   el.innerHTML=list.length?list.map(function(f0){
     var f=food(f0.id);
-    return '<div class="prow"><button class="mb" data-act="info" data-f="'+f.id+'"><div class="nm">'+esc(f.name)+'</div><div class="dt">'+esc(f.serving)+' · '+fmt(f.n.kcal)+' kcal · <b>'+fmt(f.n.p)+' g protein</b></div></button><button class="btn sm pri" data-act="quick" data-f="'+f.id+'" aria-label="Add '+esc(f.name)+'">+ Add</button></div>';
+    return '<div class="prow"><button class="mb" data-act="info" data-f="'+f.id+'"><div class="nm">'+esc(f.name)+'</div><div class="dt">'+esc(f.serving)+' · '+fmt(f.n.kcal)+' kcal · <b>'+fmt(f.n.p)+' g protein</b>'+(countOnDay(f.id)?' · <em>on today’s list ×'+countOnDay(f.id)+'</em>':'')+'</div></button><button class="btn sm pri" data-act="quick" data-f="'+f.id+'" aria-label="Add '+esc(f.name)+'">+ Add</button></div>';
   }).join(''):'<div class="empty">No matches. You can create your own food below.</div>';
 }
 function calcSuggest(){
@@ -674,6 +675,7 @@ function paintCalc(){
 }
 
 /* ---------- actions ---------- */
+function countOnDay(fid){return day().items.reduce(function(n,i){return i.f===fid?n+i.s:n;},0);}
 function itemById(id){var l=day().items;for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
 function addItems(list,slot){
   var d=day();
@@ -687,7 +689,8 @@ var ACT={
   add:function(el){openSheet({type:'add',slot:el.getAttribute('data-slot'),q:'',cat:'All'});},
   close:function(){closeSheet();render();},
   cat:function(el){S.sheet.cat=el.getAttribute('data-c');paintSheet();},
-  quick:function(el){var sl=S.sheet.slot;addItems([[el.getAttribute('data-f'),1]],sl);render();toast('Added to '+slotName(sl).t);},
+  quick:function(el){var sl=S.sheet.slot,fid=el.getAttribute('data-f'),had=countOnDay(fid);addItems([[fid,1]],sl);render();paintList();toast(had?'Added again · now ×'+(had+1)+' today':'Added to '+slotName(sl).t);},
+  again:function(){var it=itemById(S.sheet.itemId);if(!it)return;day().items.push({id:newId(),f:it.f,s:it.s,slot:it.slot,done:false});saveDay();closeSheet();render();toast('Added another '+food(it.f).name);},
   info:function(el){openSheet({type:'detail',f:el.getAttribute('data-f'),s:1,slot:S.sheet.slot,back:true});},
   addfood:function(){var sh=S.sheet;addItems([[sh.f,sh.s]],sh.slot);closeSheet();render();toast('Added to '+slotName(sh.slot).t);},
   svm:function(){var sh=S.sheet,it=sh.itemId&&itemById(sh.itemId);if(it){it.s=Math.max(0.5,it.s-0.5);saveDay();render();}else sh.s=Math.max(0.5,sh.s-0.5);paintSheet();},
